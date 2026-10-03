@@ -20,6 +20,23 @@ published crate documentation.
 - A feature-gated test suite: `cargo test` now passes for every combination of
   Cargo features rather than only `--all-features`.
 
+## Unreleased AArch32 and C/C++ support
+
+- Separate `arm32` ARM/Thumb decoding, semantic encoding and formatting APIs, preserving
+  the existing A64 types and their discriminants.
+- Mixed-width Thumb streams, sequential IT/VPT state, architectural PC biases,
+  endian storage, typed operands and flow classification.
+- `farm64-ffi` companion crate with C headers, C++ ownership wrappers,
+  versioned structured operands, edits/encoding in all modes, and shared/static libraries.
+- AArch32 totality tests, allocation audit, LLVM round trips, and C/C++ ABI tests.
+
+See [AARCH32.md](./AARCH32.md) for the implemented families and explicit
+coverage gates in [AARCH32_COVERAGE.md](./AARCH32_COVERAGE.md). The full-support
+audit includes VFP/NEON, atomics, system/DSP extensions, semantic encoding,
+feature admission and register/memory/flag analysis. M-profile, historical and
+R-profile evidence is recorded in [AARCH32_PROFILES.md](./AARCH32_PROFILES.md),
+including all 695 M-profile diagrams and 288 historical diagrams.
+
 ## Delivered for 0.0.2
 
 - Complete public `Code::values()` and `Mnemonic::values()` enumeration in

@@ -6,6 +6,13 @@
 
 ## Highlights
 
+- **AArch32 and C/C++ support.** `arm32` provides zero-heap ARM (A32) and
+  Thumb (16/32-bit) decoding and semantic encoding, including DSP, system,
+  VFP/NEON, crypto, MVE and CDE, with typed operands, IT/VPT state,
+  Application/RealTime/Microcontroller profiles, feature selection and analysis.
+  The separate `farm64-ffi` workspace crate provides a C ABI and C++ ownership
+  wrappers for all three modes. See [coverage and usage](docs/AARCH32.md).
+
 - **Freestanding by default.** `#![no_std]` *unconditionally*, with **no `alloc` and no `std`** in the default build. No-CRT / bare-metal / wasm friendly; builds for `wasm32-unknown-unknown` and `aarch64-unknown-none`.
 - **Zero heap on the core path.** `Decoder::decode_into` writes into a caller-owned `Copy` `Instruction` (no `Vec`, no `Box`, no internal pointers); the default formatter writes into a fixed `&mut [u8]` (`BufSink`) or any `core::fmt::Write`.
 - **`Copy` value-type `Instruction`.** Pass it by value; inline `[Operand; MAX_OPERANDS]` storage, `<= 112` bytes, asserted at compile time. Never panics on malformed input — bad words decode to `Code::Invalid` with a recorded `last_error`.
@@ -593,4 +600,4 @@ Version `0.1.0` adds implicit register read/write analysis (`implicit_registers(
 
 ## License
 
-Licensed under the **MIT License**; see `LICENSE`. Arm architectural instruction handling is based on the publicly documented Arm ARM. Apple AMX naming and encodings reference the public [`corsix/amx`](https://github.com/corsix/amx) reverse-engineering project; GXF encodings reference Asahi Linux's [Apple Proprietary Instructions](https://asahilinux.org/docs/hw/cpu/apple-instructions/) documentation and are isolated behind `Feature::Gxf`. See `NOTICE` for provenance details.
+Project code uses the **MIT License**; Arm-derived AArch32 encoding tables retain **BSD-3-Clause** terms. See `LICENSE` and `NOTICE`. Arm architectural instruction handling is based on the publicly documented Arm ARM. Apple AMX naming and encodings reference the public [`corsix/amx`](https://github.com/corsix/amx) reverse-engineering project; GXF encodings reference Asahi Linux's [Apple Proprietary Instructions](https://asahilinux.org/docs/hw/cpu/apple-instructions/) documentation and are isolated behind `Feature::Gxf`. See `NOTICE` for provenance details.

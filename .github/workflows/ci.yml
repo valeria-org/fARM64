@@ -61,6 +61,57 @@ jobs:
       - name: Check feature configuration
         run: cargo check -p fARM64 ${{ matrix.args }}
 
+  ffi-and-aarch32:
+    name: C/C++ ABI and AArch32 LLVM/Unicorn validation
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build bindings and AArch32 example
+        run: |
+          cargo build -p farm64-ffi
+          cargo build --example aarch32
+      - name: C/C++ integration (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -I ffi/include ffi/tests/smoke.c -L target/debug -lfarm64_ffi -Wl,-rpath,"$PWD/target/debug" -o target/debug/ffi-smoke-c
+          c++ -std=c++11 -Wall -Wextra -Werror -I ffi/include ffi/tests/smoke.cpp -L target/debug -lfarm64_ffi -Wl,-rpath,"$PWD/target/debug" -o target/debug/ffi-smoke-cpp
+          target/debug/ffi-smoke-c
+          target/debug/ffi-smoke-cpp
+      - name: C/C++ integration (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -DFARM64_SHARED -I ffi/include ffi/tests/smoke.c target/debug/farm64_ffi.dll.lib -o target/debug/ffi-smoke-c.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          clang++ -std=c++17 -Wall -Wextra -Werror -DFARM64_SHARED -I ffi/include ffi/tests/smoke.cpp target/debug/farm64_ffi.dll.lib -o target/debug/ffi-smoke-cpp.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./target/debug/ffi-smoke-c.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./target/debug/ffi-smoke-cpp.exe
+      - name: Install LLVM (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y llvm
+      - name: LLVM assembly/format round trips (Linux)
+        if: runner.os == 'Linux'
+        run: python3 tools/verify_aarch32.py
+      - name: Set up Python for execution validation (Linux)
+        if: runner.os == 'Linux'
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install pinned execution oracle (Linux)
+        if: runner.os == 'Linux'
+        run: python3 -m pip install unicorn==2.1.4
+      - name: Verify execution harness negative controls (Linux)
+        if: runner.os == 'Linux'
+        run: python3 -m unittest discover -s tools -p test_verify_unicorn.py
+      - name: Unicorn execution and metadata validation (Linux)
+        if: runner.os == 'Linux'
+        run: python3 tools/verify_unicorn.py --include-mve --seeds 3
+
   portability:
     name: Freestanding targets
     runs-on: ubuntu-latest
@@ -68,11 +119,15 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: wasm32-unknown-unknown, aarch64-unknown-none
+          targets: wasm32-unknown-unknown, aarch64-unknown-none, armv7a-none-eabi, thumbv7em-none-eabi
       - name: Check wasm without default features
         run: cargo check -p fARM64 --target wasm32-unknown-unknown --no-default-features
       - name: Check bare-metal AArch64 without default features
         run: cargo check -p fARM64 --target aarch64-unknown-none --no-default-features
+      - name: Check bare-metal ARM without default features
+        run: cargo check -p fARM64 --target armv7a-none-eabi --no-default-features
+      - name: Check bare-metal Thumb without default features
+        run: cargo check -p fARM64 --target thumbv7em-none-eabi --no-default-features
 
   msrv:
     name: Rust 1.74.1

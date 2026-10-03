@@ -9,6 +9,11 @@
 //! and corpora. Apple AMX and GXF are implementation-defined exceptions based
 //! on public reverse-engineering references and are separately runtime-gated.
 //!
+//! [`arm32`] adds ARM (A32) and mixed-width Thumb (T16/T32) integer decoding
+//! and formatting through separate allocation-free types. The workspace's
+//! `farm64-ffi` companion provides C and C++ bindings while preserving this
+//! core crate's unsafe-free, `no_std` contract.
+//!
 //! ## Portability is a hard, cross-cutting guarantee
 //!
 //! This crate is `#![no_std]` **unconditionally**. The core decode path and the
@@ -135,6 +140,9 @@ extern crate alloc;
 // Module tree.
 // ---------------------------------------------------------------------------
 
+/// AArch32 ARM (A32) and Thumb (T16/T32) decoding and formatting.
+/// Uses separate types so existing A64 APIs and enum discriminants stay stable.
+pub mod arm32;
 pub mod decoder;
 pub mod enums;
 pub mod error;

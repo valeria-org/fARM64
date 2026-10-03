@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Add the separate `arm32` API for ARM A32 and Thumb T16/T32 decoding and semantic encoding,
+  typed operands, condition/flag metadata, mixed-width streams, IT state, and
+  allocation-free formatting with explicit instruction byte order. Include
+  system, atomic, DSP, VFP/NEON, MVE, CDE and architectural extension families, operand
+  editing, runtime admission and register/memory/flag analysis.
+- Add the `farm64-ffi` workspace crate, static/shared C ABI, and C++ RAII
+  wrappers. Expose decoding, metadata, formatting, semantic edits and
+  encoding across A64, A32 and Thumb, plus additive AArch32 operand accessors. Keep unsafe code and host allocation outside the portable core.
+- Add AArch32 totality/semantic fixtures, an LLVM formatting round-trip tool,
+  and compiled C/C++ integration tests. See `docs/AARCH32.md` for coverage and
+  remaining AArch32 limitations.
+- Add independent Unicorn execution and observed-metadata validation, pinned
+  capability probes, a minimized FCMA emulator-defect reproducer, and CI controls.
+  Correct integer register-list memory direction and NEON structure post-index
+  metadata, and require full FP16 for integer/half conversions, with focused
+  regressions.
+
 ## [0.1.0] - 2026-09-20
 
 ### Added

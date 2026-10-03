@@ -1,0 +1,19 @@
+[package]
+name = "farm64-ffi"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.74.1"
+license = "MIT"
+publish = false
+description = "C and C++ bindings for fARM64 A64/A32/Thumb disassembly"
+
+[lib]
+name = "farm64_ffi"
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[features]
+default = ["full"]
+full = ["fARM64/full"]
+
+[dependencies]
+fARM64 = { path = "..", version = "0.1.0" }

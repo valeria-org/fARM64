@@ -82,6 +82,7 @@ fn decode_into_and_fixed_buffer_format_do_not_allocate() {
     ];
     let mut rendered_lengths = [0usize; 6];
     let mut overflowed = false;
+    let mut m_profile_failure = false;
 
     let audit = AuditGuard::start();
     for ((word, rendered_len), index) in words.iter().zip(rendered_lengths.iter_mut()).zip(0u64..) {
@@ -95,7 +96,102 @@ fn decode_into_and_fixed_buffer_format_do_not_allocate() {
         *rendered_len = sink.len();
         overflowed |= sink.overflowed();
     }
+    // Both new AArch32 modes use the same caller-owned fixed-buffer path.
+    for (options, bytes) in [
+        (
+            fARM64::arm32::DecoderOptions::ARM,
+            &[0x01, 0x00, 0x81, 0xe2][..],
+        ),
+        (
+            fARM64::arm32::DecoderOptions::THUMB,
+            &[0x08, 0xbf, 0x01, 0x20, 0x4a, 0xf6, 0xcd, 0x30][..],
+        ),
+    ] {
+        let mut decoder = fARM64::arm32::Decoder::new(bytes, 0x1000, options);
+        let mut instruction = fARM64::arm32::Instruction::default();
+        while decoder.can_decode() {
+            decoder.decode_into(&mut instruction);
+            let mut buffer = [0u8; 128];
+            let mut sink = BufSink::new(&mut buffer);
+            let _ = fARM64::arm32::Formatter::new().format(&instruction, &mut sink);
+            overflowed |= sink.overflowed();
+        }
+    }
+    // New semantic encoding, feature selection and analysis share the core's
+    // allocation guarantee across vector, crypto, DSP and atomic families.
+    for word in [
+        0xee30_0a81u32,
+        0xf421_020d,
+        0xf3b0_0302,
+        0xe6a7_0011,
+        0xe191_0f9f,
+    ] {
+        let bytes = word.to_le_bytes();
+        let instruction =
+            fARM64::arm32::Decoder::new(&bytes, 0x1000, fARM64::arm32::DecoderOptions::ARM)
+                .decode();
+        let _ = instruction.encode();
+        let _ = instruction.info();
+        let _ = instruction.required_features();
+        let mut buffer = [0u8; 512];
+        let mut sink = BufSink::new(&mut buffer);
+        let _ = fARM64::arm32::Formatter::new().format(&instruction, &mut sink);
+        overflowed |= sink.overflowed();
+    }
+    let m_options = fARM64::arm32::DecoderOptions {
+        profile: fARM64::arm32::Profile::Microcontroller,
+        ..fARM64::arm32::DecoderOptions::THUMB
+    };
+    for word in [
+        0xef220844u32,
+        0xef020d44,
+        0xfe230f04,
+        0xfc901e00,
+        0xec800e90,
+        0xeea10fc0,
+        0xec202045,
+        0xea51800f,
+        0xedd0ef80,
+        0xf140e005,
+        0xec300a00,
+        0xec200a80,
+        0xeef12a10,
+    ] {
+        let first = ((word >> 16) as u16).to_le_bytes();
+        let second = (word as u16).to_le_bytes();
+        let bytes = [first[0], first[1], second[0], second[1]];
+        let instruction = fARM64::arm32::Decoder::new(&bytes, 0x1000, m_options).decode();
+        m_profile_failure |= instruction.is_invalid() || instruction.encode().is_err();
+        let _ = instruction.info();
+        let _ = instruction.required_features();
+        let mut buffer = [0u8; 512];
+        let mut sink = BufSink::new(&mut buffer);
+        m_profile_failure |= fARM64::arm32::Formatter::new()
+            .format(&instruction, &mut sink)
+            .is_err();
+        overflowed |= sink.overflowed();
+    }
+    let stream = [0x61, 0xfe, 0x02, 0x0f, 0x26, 0xef, 0x48, 0x48];
+    let mut decoder = fARM64::arm32::Decoder::new(&stream, 0x1000, m_options);
+    while decoder.can_decode() {
+        let instruction = decoder.decode();
+        let state = decoder.state();
+        decoder.restore_state(state);
+        m_profile_failure |= instruction.is_invalid() || instruction.encode().is_err();
+        let _ = instruction.info();
+        let _ = instruction.required_features();
+        let mut buffer = [0u8; 512];
+        let mut sink = BufSink::new(&mut buffer);
+        m_profile_failure |= fARM64::arm32::Formatter::new()
+            .format(&instruction, &mut sink)
+            .is_err();
+        overflowed |= sink.overflowed();
+    }
     drop(audit);
+    assert!(
+        !m_profile_failure,
+        "audited M-profile semantics must decode, encode and format"
+    );
 
     let allocation_calls = ALLOCATION_CALLS.load(Ordering::SeqCst);
     assert_eq!(

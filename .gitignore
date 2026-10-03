@@ -4,3 +4,5 @@ Cargo.lock
 **/*.rs.bk
 *.pdb
 /.claude/
+__pycache__/
+*.pyc

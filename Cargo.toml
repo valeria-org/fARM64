@@ -3,21 +3,22 @@ name = "fARM64"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.74.1"
-license = "MIT"
-description = "A pure-Rust, no_std, zero-heap AArch64 (A64) disassembler and semantic encoder."
+license = "MIT AND BSD-3-Clause"
+description = "A pure-Rust, no_std, zero-heap AArch64/AArch32 disassembler and semantic encoder."
 readme = "README.md"
-keywords = ["aarch64", "arm64", "disassembler", "encoder", "no_std"]
+keywords = ["aarch64", "arm", "disassembler", "encoder", "no_std"]
 categories = ["no-std", "encoding", "hardware-support"]
 repository = "https://github.com/binsnake/fARM64"
 exclude = ["/.github/", "/.claude/", "/refs/"]
 
 # Arm architectural behavior is implemented from the Arm ARM. Apple AMX/GXF
-# implementation-defined sources are recorded in NOTICE. Licensed MIT.
+# implementation-defined sources are recorded in NOTICE. AArch32 derived tables retain Arm BSD terms.
 # The `xtask` sibling is a host-only scaffold for a future mechanical table
 # generator; it is not published or run by downstream builds. The library is
 # hermetic: no build.rs, no network.
 [workspace]
-members = ["xtask"]
+members = ["xtask", "ffi"]
+default-members = ["."]
 
 # ---------------------------------------------------------------------------
 # Features
